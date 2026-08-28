@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session 3 · Developer Foundations &amp; Agentic AI</title>
+  <link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">EAG V3 · Session 3<small>Developer Foundations &amp; Introduction to Agentic AI</small></div>
+    <nav class="crumbs">
+      <a href="index.html">Hub</a>
+      <a href="session-02.html">Prev · S2</a>
+      <span>Next · paste S4</span>
+    </nav>
+  </div>
+
+  <main class="wrap">
+    <p class="kicker">From understanding LLMs to building agents</p>
+    <h1>Developer Foundations &amp; Introduction to Agentic AI</h1>
+    <p class="lede">Sessions 1–2 explained <em>why</em> LLMs work: transformers, tokens, CLM, scaling laws, SFT. Session 3 is the pivot — you stop treating the model as a one-shot text function and wrap it in a loop with tools, memory, and goals. You also get the Python survival kit for when that loop breaks at 2 AM.</p>
+
+    <ul class="tldr">
+      <li><strong>Debug tools</strong> <span class="num">code.interact()</span>, <span class="num">pdb</span> / <span class="num">breakpoint()</span>, <span class="num">async/await</span> — not random tips; how you inspect an agent mid-loop.</li>
+      <li><strong>Why now</strong> Emergence at scale — especially tool use and instruction following. 2025–26 add internal reasoning (o-series, Claude thinking, Gemini thinking).</li>
+      <li><strong>Core distinction</strong> LLM = text in → text out. RAG = grounded text. Agent = LLM in a loop that <em>acts</em> via tools toward a goal.</li>
+      <li><strong>The loop</strong> LLM decides → tool executes → result feeds back → LLM decides again. Everything later (MCP, multi-agent, browser) stacks on this.</li>
+      <li><strong>Assignment</strong> Agentic Chrome plugin: ≥3 custom tools, multi-turn loop with full history, visible reasoning chain (tool calls + results), not just the final answer.</li>
+    </ul>
+
+    <h2>Mind map</h2>
+    <div class="map" aria-label="Session 3 concept map">
+      <svg viewBox="0 0 980 600" role="img">
+        <rect x="280" y="8" width="420" height="56" fill="#0f4c4c"/>
+        <text x="490" y="32" text-anchor="middle" fill="#fffdf8" font-size="15" font-family="Georgia, serif">Session 3 · Agentic AI</text>
+        <text x="490" y="50" text-anchor="middle" fill="#d7ebe8" font-size="11">Understand LLMs → Build agents</text>
+
+        <line x1="490" y1="64" x2="120" y2="118" stroke="#d6cfc3"/>
+        <line x1="490" y1="64" x2="365" y2="118" stroke="#d6cfc3"/>
+        <line x1="490" y1="64" x2="615" y2="118" stroke="#d6cfc3"/>
+        <line x1="490" y1="64" x2="860" y2="118" stroke="#d6cfc3"/>
+
+        <rect x="18" y="118" width="204" height="40" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="120" y="143" text-anchor="middle" font-size="13">Python survival</text>
+        <rect x="263" y="118" width="204" height="40" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="365" y="143" text-anchor="middle" font-size="13">Emergence</text>
+        <rect x="513" y="118" width="204" height="40" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="615" y="143" text-anchor="middle" font-size="13">LLM · RAG · Agent</text>
+        <rect x="758" y="118" width="204" height="40" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="860" y="143" text-anchor="middle" font-size="13">First agent loop</text>
+
+        <rect x="18" y="178" width="204" height="108" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="30" y="200" font-size="12">code.interact — freeze &amp; poke</text>
+        <text x="30" y="218" font-size="12">pdb / breakpoint — step loop</text>
+        <text x="30" y="236" font-size="12">async/await — parallel I/O</text>
+        <text x="30" y="254" font-size="12">try/except JSON mess</text>
+        <text x="30" y="272" font-size="12">dataclasses, @tool registry</text>
+        <text x="30" y="290" font-size="12">venv every project</text>
+
+        <rect x="263" y="178" width="204" height="108" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="275" y="200" font-size="12">zero → sudden competence</text>
+        <text x="275" y="218" font-size="12">tool use @ scale</text>
+        <text x="275" y="236" font-size="12">few-shot, ICL, code</text>
+        <text x="275" y="254" font-size="12">2025–26: internal reasoning</text>
+        <text x="275" y="272" font-size="12">o-series, Claude thinking</text>
+        <text x="275" y="290" font-size="12">phase transition, not slope</text>
+
+        <rect x="513" y="178" width="204" height="108" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="525" y="200" font-size="12">LLM: guess weather</text>
+        <text x="525" y="218" font-size="12">RAG: refund policy docs</text>
+        <text x="525" y="236" font-size="12">Agent: call get_weather()</text>
+        <text x="525" y="254" font-size="12">3 pillars: goal, interact, decide</text>
+        <text x="525" y="272" font-size="12">reasoning · memory · action</text>
+        <text x="525" y="290" font-size="12">MCP / A2A / A2UI (preview)</text>
+
+        <rect x="758" y="178" width="204" height="108" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="770" y="200" font-size="12">system prompt → JSON contract</text>
+        <text x="770" y="218" font-size="12">tools{} registry</text>
+        <text x="770" y="236" font-size="12">parse_llm_response()</text>
+        <text x="770" y="254" font-size="12">conversation_history[]</text>
+        <text x="770" y="272" font-size="12">max_iterations guard</text>
+        <text x="770" y="290" font-size="12">show chain in UI</text>
+
+        <line x1="120" y1="158" x2="120" y2="178" stroke="#d6cfc3"/>
+        <line x1="365" y1="158" x2="365" y2="178" stroke="#d6cfc3"/>
+        <line x1="615" y1="158" x2="615" y2="178" stroke="#d6cfc3"/>
+        <line x1="860" y1="158" x2="860" y2="178" stroke="#d6cfc3"/>
+        <line x1="490" y1="286" x2="490" y2="318" stroke="#d6cfc3"/>
+
+        <rect x="120" y="318" width="740" height="268" fill="#fffdf8" stroke="#0f4c4c"/>
+        <text x="490" y="348" text-anchor="middle" font-size="14" fill="#0f4c4c">The agent loop — burn this in</text>
+        <text x="490" y="378" text-anchor="middle" font-size="12">User query → LLM (system + full history) → tool_name? → execute tools[name](**args) → append result → repeat → answer</text>
+        <text x="490" y="408" text-anchor="middle" font-size="12">Assignment arc: S1 plugin (no LLM) → S2 plugin + Gemini (one call) → S3 plugin + agent loop (many calls, ≥3 tools, visible chain)</text>
+        <text x="490" y="438" text-anchor="middle" font-size="12">Autonomy levels: L1 chat → L2 tool-using → L3 autonomous (Claude Code, computer use) → L4 multi-agent (Session 13)</text>
+        <text x="490" y="468" text-anchor="middle" font-size="12">Protocol stack 2026: MCP (tools) · A2A (agents) · A2UI/AG-UI (UI) — Session 4 starts MCP</text>
+        <text x="490" y="498" text-anchor="middle" font-size="12">Working memory today = conversation_history list. Long-term memory = Session 7. Planning depth = Session 5.</text>
+        <text x="490" y="528" text-anchor="middle" font-size="12">You must read code: AI writes faster; you debug when quota ends or JSON is wrapped in ``` fences</text>
+        <text x="490" y="558" text-anchor="middle" font-size="12">Seed for Session 4: standardized tool protocol (MCP) replaces ad-hoc tools{} dict</text>
+      </svg>
+      <p class="map-caption">Four columns: survive in Python, why agents are possible, three system types, then the loop you implement today.</p>
+    </div>
+
+    <h2>Improved from Session 2</h2>
+    <p>Session 2 gave you an instruction-following model in a plugin (one call, one answer). Session 3 gives that model <em>agency</em>: persistence, tools, and a loop.</p>
+    <table>
+      <thead>
+        <tr><th>Session 2 leftover</th><th>What Session 3 adds</th><th>Why it matters</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>LLM as <span class="num">generate_content()</span> — text in, text out, context forgotten between calls unless you pass it</td>
+          <td>Agent = same function inside a <strong>while</strong> loop; every turn appends assistant + tool messages to history</td>
+          <td>Multi-step tasks (weather + compare to 30°C) need more than one model call</td>
+        </tr>
+        <tr>
+          <td>SFT makes the model follow instructions</td>
+          <td>System prompt + JSON schema constrains <em>when</em> to call tools and <em>how</em> to format output</td>
+          <td>Instruction following is necessary but not sufficient — you still need scaffolding</td>
+        </tr>
+        <tr>
+          <td>Pretrained model hallucinates Mumbai weather</td>
+          <td><span class="num">get_weather("Mumbai")</span> returns real (or simulated) data the model must use</td>
+          <td>Closes the gap between “sounds right” and “is right”</td>
+        </tr>
+        <tr>
+          <td>Scaling laws explain pretraining cost</td>
+          <td><strong>Emergence</strong> explains why tool use appears at scale — the course’s agent bet is possible</td>
+          <td>You are not building a 1980s rule engine; you are riding a phase transition</td>
+        </tr>
+        <tr>
+          <td>Plugin calls Gemini once</td>
+          <td>Plugin runs agent loop: Query → LLM → Tool → Result → Query → … with <strong>visible reasoning chain</strong></td>
+          <td>Assignment explicitly requires ≥3 custom tools and logged multi-turn trace</td>
+        </tr>
+        <tr>
+          <td>Async mentioned only as “LLMs are slow”</td>
+          <td><span class="num">asyncio.gather</span> for concurrent tool/API waits; <span class="num">await</span> or you get <span class="num">&lt;coroutine object&gt;</span></td>
+          <td>Multiple agents or parallel tools will need this</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Part 1 · Python that survives agent debugging</h2>
+    <p>Cursor and Copilot are incredible. They also let people ship code they cannot read. Agent loops fail creatively — wrong tool, infinite loop, JSON in markdown fences. You cannot only re-prompt; you must pause, inspect, trace.</p>
+
+    <h3><span class="num">code.interact()</span> — emergency inspection window</h3>
+    <div class="formula">import code
+code.interact(local=locals())  # freeze here; inspect llm_response, conversation, len(conversation)
+# exit() → script stops; Ctrl+D → may continue</div>
+    <p>Drop in right before a tool call to see exactly what the LLM returned. Not a debugger — no stepping.</p>
+
+    <h3><span class="num">pdb</span> / <span class="num">breakpoint()</span> — step through the loop</h3>
+    <table>
+      <thead><tr><th>Command</th><th>Does</th></tr></thead>
+      <tbody>
+        <tr><td><span class="num">c</span></td><td>Continue to next breakpoint</td></tr>
+        <tr><td><span class="num">n</span></td><td>Next line (don’t enter functions)</td></tr>
+        <tr><td><span class="num">s</span></td><td>Step into functions</td></tr>
+        <tr><td><span class="num">p x</span> / <span class="num">pp d</span></td><td>Print / pretty-print variable</td></tr>
+        <tr><td><span class="num">b 42</span></td><td>Breakpoint at line 42</td></tr>
+      </tbody>
+    </table>
+    <p>When garbage appears on iteration 3 of 5, breakpoint inside the loop and walk each turn.</p>
+
+    <h3><span class="num">code.interact()</span> vs <span class="num">pdb</span></h3>
+    <table>
+      <thead><tr><th></th><th>pdb</th><th>code.interact()</th></tr></thead>
+      <tbody>
+        <tr><td>Step line-by-line</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Inspect / modify vars</td><td>Yes</td><td>Yes</td></tr>
+        <tr><td>Breakpoints</td><td>Yes</td><td>No</td></tr>
+        <tr><td>Best for</td><td>Tracing control flow in agent loop</td><td>Quick peek at LLM output at one point</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Async — because LLM calls are slow</h3>
+    <p>Blocking: two 2-second sleeps = 4 seconds. <span class="num">asyncio.gather()</span> on two coroutines = ~2 seconds. Key pieces: <span class="num">async def</span>, <span class="num">await</span>, <span class="num">asyncio.run(main())</span>.</p>
+    <div class="callout warn">
+      <strong>Classic bug:</strong> <span class="num">result = call_llm("hi")</span> without <span class="num">await</span> → <span class="num">result</span> is a coroutine object, not the response.
+    </div>
+
+    <h3>Other essentials (used in the hands-on)</h3>
+    <ul class="plain">
+      <li><strong>try/except</strong> on <span class="num">json.loads</span> — strip <span class="num">```json</span> fences, retry</li>
+      <li><strong>dataclasses</strong> — <span class="num">ToolCall</span>, <span class="num">AgentResponse</span> as contracts (Pydantic in Session 6)</li>
+      <li><strong>@tool decorator</strong> — auto-fill <span class="num">TOOLS{}</span> dict; same pattern as MCP / function calling</li>
+      <li><strong>venv / uv</strong> — every project, no exceptions</li>
+    </ul>
+
+    <h2>Part 2 · Emergence — why agents are possible now</h2>
+    <p>Capabilities that were <em>not</em> explicitly programmed appear past a scale threshold — a phase transition (water → ice), not a smooth slope.</p>
+    <table>
+      <thead><tr><th>Trait</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td>Unpredictable</td><td>Not in the training objective verbatim</td></tr>
+        <tr><td>Threshold-dependent</td><td>Zero capability, then sudden jump</td></tr>
+        <tr><td>Generalizes</td><td>Tasks not explicitly trained</td></tr>
+      </tbody>
+    </table>
+    <p>Relevant emergent abilities: few-shot / zero-shot, in-context learning, code, reasoning — and for this course: <strong>tool use &amp; instruction following</strong>.</p>
+    <p><strong>2025–26 update:</strong> internal reasoning (Claude extended thinking, OpenAI o-series, Gemini thinking) — model allocates more compute before answering. Better “which of 10 tools, in what order?”</p>
+
+    <h2>Part 3 · LLM vs RAG vs Agent</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>LLM</th><th>RAG</th><th>Agent</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>One-liner</td>
+          <td>text_in → text_out</td>
+          <td>retrieve docs, then generate</td>
+          <td>LLM in a loop with tools + goals</td>
+        </tr>
+        <tr>
+          <td>Weather example</td>
+          <td>Guesses “warm and humid”</td>
+          <td>Could cite a weather article if in the index</td>
+          <td>Calls <span class="num">get_weather("Mumbai")</span></td>
+        </tr>
+        <tr>
+          <td>Refund example</td>
+          <td>May hallucinate policy</td>
+          <td>Answers from company docs</td>
+          <td>Could <em>process</em> a refund via API (not just describe it)</td>
+        </tr>
+        <tr>
+          <td>Autonomy</td>
+          <td>Reactive, single turn</td>
+          <td>Reactive, smarter context</td>
+          <td>Multi-step, self-directed tool picks</td>
+        </tr>
+        <tr>
+          <td>Memory</td>
+          <td>Only what you put in the prompt</td>
+          <td>External KB + prompt</td>
+          <td>Working memory = history list; long-term → Session 7</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Three pillars of agency</h3>
+    <div class="blocks">
+      <div class="block"><div class="n">PILLAR 1</div><h3>Goal-directed</h3><p>Solve the customer problem, not just reply. Objectives steer every tool choice.</p></div>
+      <div class="block"><div class="n">PILLAR 2</div><h3>Interactive</h3><p>Touch calendars, APIs, databases, the world — not only chat.</p></div>
+      <div class="block"><div class="n">PILLAR 3</div><h3>Autonomous decisions</h3><p>Pick sources, sequence tools, recover — without a human per step.</p></div>
+      <div class="block"><div class="n">ENABLES</div><h3>Capabilities</h3><p>Reasoning (deductive / inductive / abductive), memory (working + long-term), action space + selection.</p></div>
+    </div>
+
+    <h2>Part 4 · 2026 landscape (preview)</h2>
+    <table>
+      <thead><tr><th>Layer</th><th>Protocol</th><th>Connects</th><th>When in course</th></tr></thead>
+      <tbody>
+        <tr><td>Tools</td><td>MCP (Anthropic)</td><td>Agent ↔ APIs</td><td>Session 4</td></tr>
+        <tr><td>Agents</td><td>A2A (Google)</td><td>Agent ↔ Agent</td><td>Session 13</td></tr>
+        <tr><td>UI</td><td>A2UI / AG-UI</td><td>Agent ↔ user interface</td><td>Session 14</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Autonomy spectrum:</strong> L1 chat (2023) → L2 tool-using reactive (2024) → L3 autonomous (Claude Code, computer use, Karpathy autoresearch) → L4 multi-agent (2026). Today you build the simplest L2 loop.</p>
+
+    <h2>Part 5 · The first agent (class pattern)</h2>
+    <p>Seven steps from the lecture, collapsed to what you implement:</p>
+    <ol class="plain">
+      <li>Call Gemini — math works; weather question hallucinates.</li>
+      <li>System prompt lists tools + JSON-only response format.</li>
+      <li>Define <span class="num">calculate</span>, <span class="num">get_weather</span>, <span class="num">search_notes</span> → <span class="num">tools = {...}</span>.</li>
+      <li>Test raw response; expect markdown fences sometimes.</li>
+      <li><span class="num">parse_llm_response()</span> — strip fences, regex fallback.</li>
+      <li>On tool call: execute, append assistant + tool result to history, call LLM again.</li>
+      <li><span class="num">run_agent(query, max_iterations=5)</span> — loop until <span class="num">"answer"</span> key or cap.</li>
+    </ol>
+    <div class="formula">THE LOOP (draw from memory):
+
+  User: "Weather in Mumbai — hotter than 30°C?"
+       ↓
+  LLM → {"tool_name":"get_weather","tool_arguments":{"city":"Mumbai"}}
+       ↓
+  tools["get_weather"](city="Mumbai") → {"weather":"32°C, Humid, ..."}
+       ↓
+  history += assistant + tool result
+       ↓
+  LLM → {"answer":"32°C in Mumbai — yes, hotter than 30°C."}
+       ↓
+  Done</div>
+    <p>Model in lecture: <span class="num">gemini-3.0-flash</span>. Assignment may use your Session 2 Gemini Flash Lite setup — same loop, different model id.</p>
+
+    <h2>Compare / contrast</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>Session 2</th><th>Session 3</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Unit of product</td><td>One LLM completion</td><td>Loop of completions + tool side effects</td></tr>
+        <tr><td>State</td><td>Prompt you assemble once</td><td><span class="num">conversation_history</span> grows every turn</td></tr>
+        <tr><td>Truth</td><td>Model weights + SFT tone</td><td>Tool results ground each step</td></tr>
+        <tr><td>Failure mode</td><td>Wrong tone, rambling, bad JSON once</td><td>Wrong tool, infinite loop, parse error on turn 4</td></tr>
+        <tr><td>Debug</td><td>Re-prompt</td><td><span class="num">breakpoint()</span> in loop, read logs</td></tr>
+        <tr><td>Python focus</td><td>Minimal (plugin JS)</td><td>Agent loop in Python; plugin displays chain</td></tr>
+        <tr><td>Assignment</td><td>Plugin + Gemini (single-shot)</td><td>Agentic plugin: ≥3 tools, multi-turn, show reasoning chain</td></tr>
+        <tr><td>Next session</td><td>—</td><td>MCP standardizes the <span class="num">tools{}</span> pattern</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Assignment progression (S1 → S3)</h3>
+    <table>
+      <thead><tr><th>Session</th><th>Plugin type</th><th>LLM role</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Useful Chrome extension</td><td>None — you are the intelligence</td></tr>
+        <tr><td>2</td><td>Extension + Gemini</td><td>One-shot assistant inside the popup</td></tr>
+        <tr><td>3</td><td>Agentic extension</td><td>Orchestrator: plans, calls ≥3 custom tools, shows full trace</td></tr>
+      </tbody>
+    </table>
+    <p>Example tasks from the brief: Fibonacci exponentials, OTT → Telegram, stock/temperature alerts, news ↔ price research. Pattern is always:</p>
+    <div class="formula">Query₁ → LLM → Tool₁:Result₁ → Query₂ → LLM → Tool₂:Result₂ → … → Final Result
+(each Query includes ALL prior interaction)</div>
+    <p>Submission: YouTube demo + pasted LLM logs. Chrome plugin is a suggestion — complexity is fine if the loop and chain are visible.</p>
+
+    <h3>Seeds for later sessions</h3>
+    <table>
+      <thead><tr><th>Later</th><th>Seed in Session 3</th></tr></thead>
+      <tbody>
+        <tr><td>Session 4 MCP</td><td><span class="num">tools{}</span> registry → standardized tool protocol</td></tr>
+        <tr><td>Session 5 planning</td><td>LLM picks which tool and arguments</td></tr>
+        <tr><td>Session 7 memory</td><td><span class="num">conversation_history</span> → vector long-term memory</td></tr>
+        <tr><td>Session 9+ browser</td><td>Browser as another tool in the action space</td></tr>
+        <tr><td>Session 13 A2A</td><td>One agent delegates to another</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Code without AI (lecture ask)</h2>
+    <div class="callout">
+      Best agent developers use AI to write code they <em>already</em> understand — faster, not blindly. Session 17 will have agents writing code; you must read stack traces and evaluate output. If tools vanished tomorrow, you should still be able to build this loop by hand.
+    </div>
+
+    <h2>Check yourself</h2>
+    <ol class="check">
+      <li>Draw the agent loop from memory. Where does history append?</li>
+      <li>LLM vs RAG vs Agent — one sentence each with the weather example.</li>
+      <li>What emergent ability makes this course possible?</li>
+      <li><span class="num">pdb</span> vs <span class="num">code.interact()</span> — when do you use which?</li>
+      <li>What breaks if you forget <span class="num">await</span> on <span class="num">call_llm()</span>?</li>
+      <li>Why must the Session 3 plugin show tool calls, not only the final answer?</li>
+      <li>Name the three protocols in the 2026 stack and which session covers MCP.</li>
+    </ol>
+
+    <div class="footer-nav">
+      <a href="session-02.html">Previous · Session 2</a>
+      <a href="index.html">Hub</a>
+      <span class="muted">Next: paste Session 4 (MCP)</span>
+    </div>
+  </main>
+</body>
+</html>

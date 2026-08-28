@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EAG V3 · Learning hub</title>
+  <link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">EAG V3 learning map<small>Compare each session against the last</small></div>
+    <nav class="crumbs">
+      <span>Hub</span>
+      <a href="session-01.html">Session 1</a>
+      <a href="session-02.html">Session 2</a>
+      <a href="session-03.html">Session 3</a>
+    </nav>
+  </div>
+  <main class="wrap">
+    <p class="kicker">Course companion</p>
+    <h1>How each assignment changes the picture</h1>
+    <p class="lede">Each page is a local HTML file: mind map, what improved from the previous session, and compare/contrast tables. The tables are the learning device — they force the delta, not the dump.</p>
+
+    <h2>Sessions</h2>
+    <ul class="hub-list">
+      <li>
+        <a href="session-01.html">
+          <span class="sess">S01</span>
+          <span><strong>Foundations of the Transformer Architecture</strong><br><span class="muted">Training loop, UAT, Attention Is All You Need, Chrome plugin without an LLM</span></span>
+          <span>Open</span>
+        </a>
+      </li>
+      <li>
+        <a href="session-02.html">
+          <span class="sess">S02</span>
+          <span><strong>Modern LLMs &amp; SFT</strong><br><span class="muted">CNN → Transformer, tokens, CLM, scaling laws, supervised fine-tune, Gemini plugin</span></span>
+          <span>Open</span>
+        </a>
+      </li>
+      <li>
+        <a href="session-03.html">
+          <span class="sess">S03</span>
+          <span><strong>Developer Foundations &amp; Agentic AI</strong><br><span class="muted">Python debug kit, emergence, LLM vs RAG vs agent, first agent loop, agentic Chrome plugin</span></span>
+          <span>Open</span>
+        </a>
+      </li>
+      <li>
+        <span class="soon">
+          <span class="sess">S04–S18</span>
+          <span>Waiting on the next pasted brief.</span>
+          <span>—</span>
+        </span>
+      </li>
+    </ul>
+
+    <h2>Arc so far</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>Session 1</th><th>Session 2</th><th>Session 3</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Core claim</td>
+          <td>Nets can represent anything; attention lets the model decide what to look at</td>
+          <td>That net, trained as next-token prediction, is not yet an assistant — SFT is the cheap unlock</td>
+          <td>An instruction-following LLM in a tool loop is an agent — emergence makes tool use possible at scale</td>
+        </tr>
+        <tr>
+          <td>New object</td>
+          <td>Weight, loss, gradient, transformer block names</td>
+          <td>Token, causal mask, scaling law, instruction pair</td>
+          <td>Agent loop, <span class="num">tools{}</span>, conversation history, parse_llm_response</td>
+        </tr>
+        <tr>
+          <td>Assignment</td>
+          <td>Useful Chrome plugin (no model required)</td>
+          <td>Chrome plugin that calls Gemini Flash Lite 3.0</td>
+          <td>Agentic Chrome plugin: ≥3 tools, multi-turn loop, visible reasoning chain</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>How to open</h2>
+    <p>From the repo root: open <span class="num">learning/index.html</span> in a browser, or serve the folder so relative links always resolve:</p>
+    <div class="formula">cd learning && python3 -m http.server 8765
+# then http://127.0.0.1:8765/</div>
+  </main>
+</body>
+</html>
