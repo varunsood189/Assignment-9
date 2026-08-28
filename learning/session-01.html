@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session 1 · Foundations of the Transformer Architecture</title>
+  <link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">EAG V3 · Session 1<small>Foundations of the Transformer Architecture</small></div>
+    <nav class="crumbs">
+      <a href="index.html">Hub</a>
+      <span>Prev</span>
+      <a href="session-02.html">Next · S2</a>
+    </nav>
+  </div>
+
+  <main class="wrap">
+    <p class="kicker">Foundations · first session, no predecessor</p>
+    <h1>Foundations of the Transformer Architecture</h1>
+    <p class="lede">Ground floor of the course: how a model learns, why linear equations are not enough, what Attention Is All You Need unlocked, and a first “make something useful” Chrome plugin. Later sessions add tokens, SFT, tools, and agents on top of this picture — they do not replace it.</p>
+
+    <ul class="tldr">
+      <li><strong>What</strong> Models are numbers. Training is: predict, measure error, send a gradient, update weights. Repeat until loss stops moving.</li>
+      <li><strong>How</strong> Non-linear activations + matrix multiplies can represent any function (UAT). Transformers let the model decide what to attend to, instead of us hard-coding “look at the dog.”</li>
+      <li><strong>Why this course</strong> Reverse Golden Circle: name the What first, then How. Why is reserved for a few special claims. Goal is to produce tools, not only consume them.</li>
+      <li><strong>Assignment</strong> Ship a Chrome plugin you would actually use. Example from the local repo: Task &amp; Link Manager (extension + Express/SQLite backend).</li>
+    </ul>
+
+    <h2>Mind map</h2>
+    <div class="map" aria-label="Session 1 concept map">
+      <svg viewBox="0 0 980 520" role="img">
+        <rect x="355" y="12" width="270" height="58" fill="#0f4c4c"/>
+        <text x="490" y="36" text-anchor="middle" fill="#fffdf8" font-size="15" font-family="Georgia, serif">Session 1</text>
+        <text x="490" y="54" text-anchor="middle" fill="#d7ebe8" font-size="11" font-family="system-ui, sans-serif">Foundations of Transformers</text>
+        <line x1="490" y1="70" x2="140" y2="130" stroke="#d6cfc3"/>
+        <line x1="490" y1="70" x2="390" y2="130" stroke="#d6cfc3"/>
+        <line x1="490" y1="70" x2="640" y2="130" stroke="#d6cfc3"/>
+        <line x1="490" y1="70" x2="860" y2="130" stroke="#d6cfc3"/>
+        <rect x="28" y="130" width="224" height="44" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="140" y="157" text-anchor="middle" font-size="13">Course contract</text>
+        <rect x="278" y="130" width="224" height="44" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="390" y="157" text-anchor="middle" font-size="13">How models learn</text>
+        <rect x="528" y="130" width="224" height="44" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="640" y="157" text-anchor="middle" font-size="13">History that unlocked scale</text>
+        <rect x="748" y="130" width="224" height="44" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="860" y="157" text-anchor="middle" font-size="13">Transformer block</text>
+        <rect x="28" y="210" width="224" height="88" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="40" y="232" font-size="12">Reverse Golden Circle</text>
+        <text x="40" y="250" font-size="12">Producers, not consumers</text>
+        <text x="40" y="268" font-size="12">Cursor + Git every change</text>
+        <text x="40" y="286" font-size="12">Learn skills as needed</text>
+        <rect x="278" y="210" width="224" height="88" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="290" y="232" font-size="12">y = Wx + 4  ·  L1 loss</text>
+        <text x="290" y="250" font-size="12">gradient = error signal</text>
+        <text x="290" y="268" font-size="12">m ← m − η · ∂L/∂m</text>
+        <text x="290" y="286" font-size="12">linear ≠ life → UAT 1989</text>
+        <rect x="528" y="210" width="224" height="88" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="540" y="232" font-size="12">Backprop popularized 1986</text>
+        <text x="540" y="250" font-size="12">AlexNet + 2× GPU 2012</text>
+        <text x="540" y="268" font-size="12">2016 stall: labels, silos</text>
+        <text x="540" y="286" font-size="12">AIAYN 2017: let model decide</text>
+        <rect x="748" y="210" width="224" height="88" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="760" y="232" font-size="12">embed + position tag</text>
+        <text x="760" y="250" font-size="12">attention + multi-head</text>
+        <text x="760" y="268" font-size="12">add, norm, feed-forward</text>
+        <text x="760" y="286" font-size="12">Nx · linear · softmax</text>
+        <line x1="140" y1="174" x2="140" y2="210" stroke="#d6cfc3"/>
+        <line x1="390" y1="174" x2="390" y2="210" stroke="#d6cfc3"/>
+        <line x1="640" y1="174" x2="640" y2="210" stroke="#d6cfc3"/>
+        <line x1="860" y1="174" x2="860" y2="210" stroke="#d6cfc3"/>
+        <line x1="490" y1="298" x2="490" y2="340" stroke="#d6cfc3"/>
+        <rect x="200" y="340" width="580" height="150" fill="#fffdf8" stroke="#0f4c4c"/>
+        <text x="490" y="368" text-anchor="middle" font-size="14" fill="#0f4c4c">Pattern to keep: if the model can decide, let it</text>
+        <text x="490" y="392" text-anchor="middle" font-size="12">Word embeddings · NAS · Adam · BatchNorm · Attention · Transformers</text>
+        <text x="490" y="410" text-anchor="middle" font-size="12">VQ-VAE · RLHF · Diffusion · CLIP · LoRA</text>
+        <text x="490" y="440" text-anchor="middle" font-size="12">Assignment: Chrome plugin you actually use</text>
+        <text x="490" y="462" text-anchor="middle" font-size="12">Seeds: embeddings (RAG), attention as focus (planning), Git (agents that forget)</text>
+      </svg>
+      <p class="map-caption">Session 2 hangs new nodes off “Seeds,” especially tokens, scaling, and SFT — it does not rewrite this map.</p>
+    </div>
+
+    <h2>Improved from previous</h2>
+    <div class="callout">
+      Session 1 has no previous assignment. The improvement is from <em>outside</em> the course: from being a user of ChatGPT/Cursor to being asked to produce a tool, and from “AI is magic” to a five-step training loop you can do on paper.
+    </div>
+    <div class="grid-2">
+      <div class="panel">
+        <span class="tag">Before this session</span>
+        <h3>Typical starting point</h3>
+        <ul class="plain">
+          <li>Models as black boxes that “know things”</li>
+          <li>Sinek’s Why-first story for motivation</li>
+          <li>Separate stacks for text, image, audio</li>
+          <li>Human decides where the model should look</li>
+          <li>Consume plugins, agents, and APIs</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <span class="tag">After this session</span>
+        <h3>Working picture</h3>
+        <ul class="plain">
+          <li>Models as matrices; learning as loss → gradient → update</li>
+          <li>What / How first; Why only for special claims</li>
+          <li>One sequence architecture for many modalities</li>
+          <li>Attention lets the model choose focus</li>
+          <li>You ship a Chrome plugin</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2>Course stance</h2>
+    <p>The lecture reverses Simon Sinek’s Golden Circle. In a field that moves this fast, the scarce skill is naming the <strong>What</strong> and the <strong>How</strong>. Why is expensive. Strip GRE / consulting / academic English — names are usually the explanation. TSAI is a producer course: you make the tools that consumer tutorials only use.</p>
+    <p>Practical setup: Cursor agent mode as default; <strong>commit the moment anything changes</strong> (editors are fast enough that the model forgets); Gemini Flash keys in Google AI Studio.</p>
+
+    <h2>The training loop on paper</h2>
+    <p>Equation <span class="num">y = mx + 4</span>. Fit <span class="num">(x,y) = (1,6)</span>. L1 loss <span class="num">|y − ŷ|</span>. Learning rate <span class="num">η = 0.5</span>. Start at <span class="num">m = 0</span>.</p>
+    <div class="formula">ŷ = m·x + 4
+Loss = |y − ŷ|
+∂Loss/∂m = −x · sign(y − ŷ)
+m' = m − η · ∂Loss/∂m</div>
+    <div class="steps" style="margin-top:0.8rem">
+      <div class="step"><b>m=0.0</b><span>ŷ=4.0 · loss=2.0 · gradient=−1</span><span class="meta">m → 0.5</span></div>
+      <div class="step"><b>m=0.5</b><span>ŷ=4.5 · loss=1.5 · gradient=−1</span><span class="meta">m → 1.0</span></div>
+      <div class="step"><b>m=1.0</b><span>ŷ=5.0 · loss=1.0 · gradient=−1</span><span class="meta">m → 1.5</span></div>
+      <div class="step"><b>m=1.5</b><span>ŷ=5.5 · loss=0.5 · gradient=−1</span><span class="meta">m → 2.0</span></div>
+      <div class="step"><b>m=2.0</b><span>ŷ=6.0 · loss=0 · gradient=0</span><span class="meta">stop · “publish”</span></div>
+    </div>
+    <div class="callout warn">
+      This problem is linear. Circles, ReLU, σ(x), x² are not. Universal Approximation Theorem (1989): matrices plus <em>non-linear</em> activations can represent (in principle) any function. The remaining problem is finding those values. Backprop + GPUs + scale are how we search.
+    </div>
+
+    <h2>History, compressed</h2>
+    <table>
+      <thead>
+        <tr><th>Moment</th><th>What changed</th><th>Keep this, drop this</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1943–1989</td>
+          <td>Nets exist; many people treat them as toy pattern matchers.</td>
+          <td>Keep: UAT kills “they can never solve everything.” Drop: thinking UAT tells you <em>how</em> to find the weights.</td>
+        </tr>
+        <tr>
+          <td>1960s–1986</td>
+          <td>Backprop exists; Hinton’s DNN use makes it popular. LeCun applies it to convolutions.</td>
+          <td>Keep: gradient is the error signal. Drop: “Hinton invented backprop.”</td>
+        </tr>
+        <tr>
+          <td>2012 AlexNet</td>
+          <td>Two GTX 580s, ImageNet error drop ~15 points, public code, dropout, init.</td>
+          <td>Keep: compute + open code as research weapons. Drop: “AI started in 2022.”</td>
+        </tr>
+        <tr>
+          <td>World ~2016</td>
+          <td>Separate nets for text/image/audio; labels required; long text is painful.</td>
+          <td>Keep: this is the stall Transformers are answering.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>What “Attention Is All You Need” is claimed to have solved</h2>
+    <ol class="plain">
+      <li>Labelled data is not required</li>
+      <li>Same architecture for any problem</li>
+      <li>Scale as far as money allows</li>
+      <li>Simple architecture and training strategy</li>
+      <li>You can inspect attention (with caveats)</li>
+    </ol>
+    <div class="callout">
+      <strong>Precision vs slogan.</strong> The 2017 paper itself is supervised machine translation on parallel corpora. The “no labels” claim is really about the later self-supervised / next-token recipe (GPT-style) that this architecture made scale. Session 2 is where that recipe gets a name: causal language modeling.
+    </div>
+    <p>Meta-rule: whenever researchers stop hand-coding their intuition and let the model decide, breakthroughs cluster (embeddings, NAS, Adam, BatchNorm, Attention, Transformers, VQ-VAE, RLHF, diffusion, CLIP, LoRA).</p>
+
+    <h2>Transformer anatomy without GRE English</h2>
+    <div class="blocks">
+      <div class="block"><div class="n">01 INPUT</div><h3>Sequence</h3><p>Text, image patches, audio, video, time series, DNA, code. Anything ordered.</p></div>
+      <div class="block"><div class="n">02 EMBED</div><h3>Vectors, not IDs</h3><p>A word is a long list of learned floats. We pick the width; the model invents the axes (2003).</p></div>
+      <div class="block"><div class="n">03 POSITION</div><h3>Tag the order</h3><p>A location stamp so “before / after” survives when many items go in together.</p></div>
+      <div class="block"><div class="n">04 ATTENTION</div><h3>Rewrite meaning</h3><p>“Tiger” next to Dhoni ≠ the animal. Neighbours pick the sense, and pick what to focus on.</p></div>
+      <div class="block"><div class="n">05 MULTI-HEAD</div><h3>Split the width</h3><p>Thousands of dims cut into chunks, processed in parallel — different views of context.</p></div>
+      <div class="block"><div class="n">06 ADD + NORM</div><h3>Stay in range</h3><p>Add is residual: keep the old signal. Norm pulls values back after those adds.</p></div>
+      <div class="block"><div class="n">07 FEED FORWARD</div><h3>Mix after the split</h3><p>Heads processed context in pieces. The FFN recombines so context is not stuck in isolation.</p></div>
+      <div class="block"><div class="n">08 STACK + OUT</div><h3>Nx → Linear → Softmax</h3><p>Repeat N times. Last linear scores next tokens. Softmax turns scores into probabilities that sum to 1.</p></div>
+    </div>
+    <p>Paper diagram: encoder left, decoder right. <strong>Today’s chat LLMs are mostly decoder-only</strong> — they look like the left block of the paper, but we call them decoders. Remember the function (next-token), not the label.</p>
+
+    <h2>Compare / contrast</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>This session</th><th>Not this session</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Learning rule</td><td>Explicit loss, gradient, η, five updates of m</td><td>Fine-tuning, LoRA, RLHF recipes</td></tr>
+        <tr><td>Architecture</td><td>Block vocabulary: embed, position, attention, FFN</td><td>Implementing attention, KV cache, MoE</td></tr>
+        <tr><td>Data story</td><td>Slogan: labels not required</td><td>Named CLM + SFT (Session 2)</td></tr>
+        <tr><td>Product work</td><td>Chrome plugin; Git as memory for fast agents</td><td>Calling Gemini from the plugin (Session 2)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Assignment</h2>
+    <p>Make a Chrome plugin that is unique, useful, and something you can actually use. Score is subjective (effort + usefulness). Upload a short YouTube video.</p>
+    <div class="callout ok">Local Assignment 1 work was Task &amp; Link Manager: Manifest V3 extension (offline-first, tab capture into tasks) plus Express + SQLite sync. That is producer work: local state, REST, a conflict rule.</div>
+
+    <h2>Check yourself</h2>
+    <ol class="check">
+      <li>Write the four lines of the training loop without looking. Can you get m from 0 to 2 on (1,6)?</li>
+      <li>Why does UAT demand a <em>non-linear</em> activation?</li>
+      <li>In “Dhoni … tiger … this tiger won,” what is attention doing that a bag-of-words model cannot?</li>
+      <li>Paper Transformer vs ChatGPT: encoder–decoder or decoder-only?</li>
+    </ol>
+
+    <div class="footer-nav">
+      <span class="muted">No previous session</span>
+      <a href="index.html">Hub</a>
+      <a href="session-02.html">Next · Session 2</a>
+    </div>
+  </main>
+</body>
+</html>

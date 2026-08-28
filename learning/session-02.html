@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Session 2 · Modern LLMs &amp; SFT</title>
+  <link rel="stylesheet" href="assets/learn.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">EAG V3 · Session 2<small>Modern LLM Internals &amp; the 2026 Model Landscape</small></div>
+    <nav class="crumbs">
+      <a href="index.html">Hub</a>
+      <a href="session-01.html">Prev · S1</a>
+      <span>Next · paste S3</span>
+    </nav>
+  </div>
+
+  <main class="wrap">
+    <p class="kicker">Foundation Part II · first real delta from Session 1</p>
+    <h1>Modern LLMs &amp; Supervised Fine-Tuning</h1>
+    <p class="lede">Session 1 named the Transformer blocks. This session explains why those blocks look the way they do (CNN lessons), how text actually enters the model (tokens), what the model is trained to do (next token), why bigger-plus-more-data is a law, and why a pretrained completer still needs SFT before it behaves like an assistant. The assignment is the same surface as Session 1 — a Chrome plugin — with a model inside it.</p>
+
+    <ul class="tldr">
+      <li><strong>Recap held</strong> UAT + backprop still stand. 2016 text was the lagging modality: long sequences failed, every task had its own model, bigger was not reliably better, labels were scarce.</li>
+      <li><strong>New lens</strong> CNNs worked because of location knowledge, channels, and skip connections. Transformers keep all three: position tags, embedding-dims / heads, residual Add.</li>
+      <li><strong>New objects</strong> Tokens (not chars, not words). Causal language modeling. Scaling laws. Instruction pairs. Prefill is cheap; decode is not.</li>
+      <li><strong>Assignment</strong> Another Chrome plugin, this time calling Google Gemini Flash Lite 3.0. YouTube demo = 250 pts; public post optional +250.</li>
+    </ul>
+
+    <h2>Mind map</h2>
+    <div class="map" aria-label="Session 2 concept map">
+      <svg viewBox="0 0 980 560" role="img">
+        <rect x="320" y="10" width="340" height="56" fill="#0f4c4c"/>
+        <text x="490" y="33" text-anchor="middle" fill="#fffdf8" font-size="15" font-family="Georgia, serif">Session 2 · Modern LLMs &amp; SFT</text>
+        <text x="490" y="51" text-anchor="middle" fill="#d7ebe8" font-size="11">Foundation Part II — same blocks, new jobs</text>
+
+        <line x1="490" y1="66" x2="120" y2="118" stroke="#d6cfc3"/>
+        <line x1="490" y1="66" x2="365" y2="118" stroke="#d6cfc3"/>
+        <line x1="490" y1="66" x2="615" y2="118" stroke="#d6cfc3"/>
+        <line x1="490" y1="66" x2="860" y2="118" stroke="#d6cfc3"/>
+
+        <rect x="18" y="118" width="204" height="40" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="120" y="143" text-anchor="middle" font-size="13">CNN → Transformer</text>
+        <rect x="263" y="118" width="204" height="40" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="365" y="143" text-anchor="middle" font-size="13">Tokens</text>
+        <rect x="513" y="118" width="204" height="40" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="615" y="143" text-anchor="middle" font-size="13">CLM + scaling</text>
+        <rect x="758" y="118" width="204" height="40" fill="#fffdf8" stroke="#d6cfc3"/>
+        <text x="860" y="143" text-anchor="middle" font-size="13">SFT</text>
+
+        <rect x="18" y="178" width="204" height="100" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="30" y="200" font-size="12">Location → position</text>
+        <text x="30" y="218" font-size="12">Channels → dims / heads</text>
+        <text x="30" y="236" font-size="12">Skip → residual Add</text>
+        <text x="30" y="254" font-size="12">ResNet made depth usable</text>
+        <text x="30" y="272" font-size="12">Decoder-only is the product</text>
+
+        <rect x="263" y="178" width="204" height="100" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="275" y="200" font-size="12">char / word / subword tradeoff</text>
+        <text x="275" y="218" font-size="12">~50k–200k vocab, few steps</text>
+        <text x="275" y="236" font-size="12">space is inside the token</text>
+        <text x="275" y="254" font-size="12">English-first = Hindi tax</text>
+        <text x="275" y="272" font-size="12">Egg. ≠ egg. ≠ EGG.</text>
+
+        <rect x="513" y="178" width="204" height="100" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="525" y="200" font-size="12">predict next token, always</text>
+        <text x="525" y="218" font-size="12">all prior tokens must be in</text>
+        <text x="525" y="236" font-size="12">prefill cheap, decode dear</text>
+        <text x="525" y="254" font-size="12">L(N,D)=E+A/N^α+B/D^β</text>
+        <text x="525" y="272" font-size="12">~20 tokens per parameter</text>
+
+        <rect x="758" y="178" width="204" height="100" fill="#e4f0ee" stroke="#d6cfc3"/>
+        <text x="770" y="200" font-size="12">pretrained = boring completer</text>
+        <text x="770" y="218" font-size="12">instruction → ideal reply</text>
+        <text x="770" y="236" font-size="12">FLAN, Dolly, HH, InstructGPT</text>
+        <text x="770" y="254" font-size="12">~2% of total compute</text>
+        <text x="770" y="272" font-size="12">unlocks hidden capability</text>
+
+        <line x1="120" y1="158" x2="120" y2="178" stroke="#d6cfc3"/>
+        <line x1="365" y1="158" x2="365" y2="178" stroke="#d6cfc3"/>
+        <line x1="615" y1="158" x2="615" y2="178" stroke="#d6cfc3"/>
+        <line x1="860" y1="158" x2="860" y2="178" stroke="#d6cfc3"/>
+        <line x1="490" y1="278" x2="490" y2="318" stroke="#d6cfc3"/>
+
+        <rect x="150" y="318" width="680" height="210" fill="#fffdf8" stroke="#0f4c4c"/>
+        <text x="490" y="348" text-anchor="middle" font-size="14" fill="#0f4c4c">Delta from Session 1</text>
+        <text x="490" y="376" text-anchor="middle" font-size="12">S1 told you the block names. S2 maps them onto CNN ideas and names the training recipe.</text>
+        <text x="490" y="398" text-anchor="middle" font-size="12">“Labels not required” becomes Causal LM on internet text. “Assistant” becomes SFT on instruction pairs.</text>
+        <text x="490" y="428" text-anchor="middle" font-size="12">Masking (training): causal mask so token i only sees 1…i, all positions in parallel.</text>
+        <text x="490" y="450" text-anchor="middle" font-size="12">Inference: generate one token at a time; future tokens do not exist, so the mask is mostly implicit.</text>
+        <text x="490" y="480" text-anchor="middle" font-size="12">Assignment delta: plugin without an LLM → plugin that calls Gemini Flash Lite 3.0</text>
+        <text x="490" y="506" text-anchor="middle" font-size="12">Seed for Session 3: context length, because every next token needs all previous tokens available</text>
+      </svg>
+      <p class="map-caption">Read the four columns, then the delta bar. Session 3 is already named on the LMS as Developer Foundations &amp; Introduction to Agentic AI — that seed is context.</p>
+    </div>
+
+    <h2>Improved from Session 1</h2>
+    <p>Session 1 left you with a decoder-only block diagram and a slogan that labelled data is not required. Session 2 makes both operational.</p>
+    <table>
+      <thead>
+        <tr><th>Session 1 leftover</th><th>What Session 2 adds</th><th>Why it matters</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Position encoding, multi-head, Add (skip), channels of embedding dims — listed, not motivated</td>
+          <td>Those three are the CNN lessons that made images work: location, channels, skip connections (ResNet 2015)</td>
+          <td>You can now explain the diagram instead of reciting it</td>
+        </tr>
+        <tr>
+          <td>“Input is a sequence of words (tokens later)”</td>
+          <td>Tokenization as an engineering tradeoff: few hundred chars vs millions of words vs ~100k subwords</td>
+          <td>Weird LLM behaviour (Egg. vs egg., Hindi costing more tokens) is no longer mysterious</td>
+        </tr>
+        <tr>
+          <td>“Labels not required” / infinite data vibe</td>
+          <td>Named objective: Causal Language Modeling. Next token, forever. Internet is the dataset.</td>
+          <td>You know what pretraining actually optimizes</td>
+        </tr>
+        <tr>
+          <td>Softmax → output probabilities</td>
+          <td>That distribution is sampled at decode time. Prefill (read 2M tokens) ≠ generate (16k out). Cost scales differently.</td>
+          <td>Context windows and agent traces will abuse this fact</td>
+        </tr>
+        <tr>
+          <td>Chrome plugin, no model</td>
+          <td>Chrome plugin + Gemini Flash Lite 3.0</td>
+          <td>First time you are a producer of an LLM-backed product, not only of UI</td>
+        </tr>
+        <tr>
+          <td>LoRA / SFT named only as later fruit</td>
+          <td>SFT is the 2% compute step that turns a boring completer into an instruction follower</td>
+          <td>You stop expecting the base model to “just answer”</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>CNN lessons, then the same Transformer as Session 1</h2>
+    <p>By 2016 images were ahead of text. Three properties of conv nets are the ones to keep:</p>
+    <div class="blocks">
+      <div class="block"><div class="n">CNN 1</div><h3>Location knowledge</h3><p>Each next pixel is computed from a fixed neighbourhood. Weights always knew <em>where</em> the incoming data sat.</p></div>
+      <div class="block"><div class="n">CNN 2</div><h3>Channels</h3><p>Images start at 3 channels and grow to hundreds or thousands. Concepts are segregated across channel axes.</p></div>
+      <div class="block"><div class="n">CNN 3</div><h3>Skip connections</h3><p>ResNet lets the loss talk to early weights without travelling every layer. Depth (hundreds of layers) became usable.</p></div>
+      <div class="block"><div class="n">MAP</div><h3>In a Transformer</h3><p>Position encodings = location. Embedding dims / heads = channels. Residual Add = skip. That is the whole rhyme.</p></div>
+    </div>
+    <p>The 2017 encoder–decoder drawing is obsolete as a product picture. Modern chat models are the simpler decoder stack from Session 1. The lecture still walks every label (input, embed, position, attention, multi-head, add, norm, FFN, Nx, linear, softmax) — same glossary, now with the CNN rhyme attached. If you want the interactive dive, the session points at the usual Transformer explainer (the “no better link” line in the lecture).</p>
+
+    <h2>Tokens: the first real engineering object</h2>
+    <p>You must feed text as a sequence of discrete IDs. Three granularities, one sentence (“Tokenization is an amazing piece of engineering!”):</p>
+    <table>
+      <thead>
+        <tr><th></th><th>Count on that sentence</th><th>Vocab size</th><th>Steps the model must run</th><th>Pain</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Characters</td>
+          <td>48</td>
+          <td>a few hundred</td>
+          <td>~47</td>
+          <td>Cheap softmax, long sequential work</td>
+        </tr>
+        <tr>
+          <td>Words</td>
+          <td>8</td>
+          <td>millions</td>
+          <td>~8</td>
+          <td>Short sequence, impossible softmax</td>
+        </tr>
+        <tr>
+          <td>Tokens (subwords)</td>
+          <td>9</td>
+          <td>~50k / 100k / 200k</td>
+          <td>~9</td>
+          <td>The compromise that actually shipped</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>A tokenizer finds common repeating character groups so <em>any</em> text in <em>any</em> language can be written as a sequence of those groups. It is not a dictionary of words. Space is often part of the token. Case and punctuation split: <span class="num">Egg.</span>, <span class="num">egg.</span>, <span class="num">EGG.</span>, <span class="num">Egg?</span> are different IDs.</p>
+    <div class="callout warn">
+      English-first tokenizers make other languages expensive. The same Hindi sentence burns far more tokens than its English twin, so the model “thinks less” per rupee of context. That is a large part of why “first Hindi LLM” is not a tokenizer-neutral story. Play with <span class="num">tiktoken</span>; watch Python stay compact while Devanagari inflates.
+    </div>
+    <p>Karpathy’s tokenization lecture is the deep-dive pointer from this session. Do not brush tokenization off — a lot of LLM weirdness starts here.</p>
+
+    <h2>What an LLM is doing</h2>
+    <p>Every modern LLM / GenAI model is doing one job: <strong>predict the next token</strong>. For each prediction, <strong>all previous tokens must be available</strong>. That sentence is the seed for context-length pain and for agent memory in later sessions.</p>
+    <div class="grid-2">
+      <div class="panel">
+        <span class="tag">Prefill / read</span>
+        <h3>Huge input windows</h3>
+        <p>Gemini-class numbers in the lecture: on the order of 2M input tokens. Reading is parallelizable. Processing a mountain of prompt is relatively “free” compared with writing.</p>
+      </div>
+      <div class="panel">
+        <span class="tag">Decode / write</span>
+        <h3>Short outputs on purpose</h3>
+        <p>On the order of 16k output tokens. Each new token requires sampling and ranking the next-token distribution. Sequential. Models are built to ingest a lot and emit only what is typically useful.</p>
+      </div>
+    </div>
+    <p>Why “large” language models: billions of parameters, built to understand / generate / manipulate language, and still just machine-learning models — Session 1’s matrices, scaled up.</p>
+
+    <h3>Lecture question: masking vs inference</h3>
+    <table>
+      <thead>
+        <tr><th></th><th>Training (CLM)</th><th>Inference (generation)</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>What you want</td>
+          <td>At every position, predict the next token given only the left context</td>
+          <td>Produce new tokens one by one from a prompt</td>
+        </tr>
+        <tr>
+          <td>Masking</td>
+          <td>Yes. A causal (look-ahead) mask so position i cannot attend to i+1…n. Teacher forcing: the gold sequence is already there, so all positions train in parallel.</td>
+          <td>You still must not look at the future — but the future tokens do not exist yet. The causal constraint is mostly implicit. Padding masks still appear when you batch.</td>
+        </tr>
+        <tr>
+          <td>Do we “use masking” at inference?</td>
+          <td>—</td>
+          <td>Causal attention, yes. The training-time full-sequence mask over a known future, no.</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><strong>Masking</strong> is a constraint on which positions may attend to which. <strong>Inference</strong> is the procedure of using the trained net to sample. They are not synonyms.</p>
+
+    <h2>Scaling laws</h2>
+    <p>The empirical claim that moved billions: train a larger model on more data, loss falls — and the fall is predictable enough that a cheap small run forecasts a large run of the <em>same architecture</em>.</p>
+    <div class="formula">Lecture “human” form (exponents dropped):
+Loss ≈ 1.69 + 406.4 / ModelSize + 410.7 / Compute
+
+Hoffmann / Chinchilla (keep the exponents):
+L(N, D) = E + A / N^α + B / D^β
+N = parameters, D = training tokens
+E ≈ 1.69,  A ≈ 406.4,  B ≈ 410.7,  α ≈ 0.34,  β ≈ 0.28
+
+Rule of thumb used in the lecture:
+num_training_tokens ≈ 20 × parameter_count
+400M → 8B tokens,  1B → 20B tokens</div>
+    <p>FLOPs sketch from the lecture (PaLM-style accounting, not something to memorise digit-for-digit):</p>
+    <div class="formula">total_flops ≈ (
+  6 × params
+  + 12 × layers × heads × head_dim × tokens_per_sample
+) × tokens_per_sample</div>
+    <p>Common shorthand you will see elsewhere: training FLOPs ≈ <span class="num">6ND</span>. The law also diagnoses undertrained models: big N with too-small D looks worse than a smaller model that got its 20× tokens.</p>
+    <div class="callout">
+      Practical producer takeaway: run the architecture experiments on a small model. If the curve matches the law, scale. That is why “we tried it at 1B, now we spend the cluster” is not superstition.
+    </div>
+
+    <h2>Why fine-tuning exists</h2>
+    <p>CLM gives you a machine that continues text. It competes with you, explains the joke instead of landing it, and lectures about arithmetic instead of answering <span class="num">4</span>.</p>
+    <table>
+      <thead>
+        <tr><th>Prompt</th><th>Pretrained completer</th><th>After SFT</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>The cat sat on the</td><td>window, watching the birds…</td><td>mat, purring…</td></tr>
+        <tr><td>What is 2 + 2?</td><td>a common arithmetic problem taught to children</td><td>4</td></tr>
+        <tr><td>Why did the chicken cross the road?</td><td>foraging behaviour paragraph</td><td>To get to the other side</td></tr>
+        <tr><td>Write a meeting-request email</td><td>then check whether they received it</td><td>Dear [Recipient]…</td></tr>
+        <tr><td>Python add two numbers</td><td>Python is a readable language…</td><td><span class="num">def add(a, b): return a + b</span></td></tr>
+      </tbody>
+    </table>
+    <p>SFT changes the dataset from random internet documents to <strong>instruction → ideal response</strong> pairs (summarise for a 5th grader, write the sort, explain photosynthesis). Compute split in the lecture: pretraining ~98% of the GPU-years; SFT + RLHF ~2%. That 2% is how you unlock capabilities that were already in the base model.</p>
+    <table>
+      <thead>
+        <tr><th>Dataset</th><th>Shape</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>OpenAssistant Conversations (2023)</td><td>~161k crowd dialogues</td></tr>
+        <tr><td>Dolly 2.0 (Databricks, 2023)</td><td>~15k human instruction–response pairs, business/code/reason</td></tr>
+        <tr><td>Anthropic HH-RLHF pre-SFT</td><td>~100k dialogues tagged helpful / honest / harmless</td></tr>
+        <tr><td>FLAN Collection (Google)</td><td>Hundreds of task formats</td></tr>
+        <tr><td>InstructGPT data (OpenAI)</td><td>Proprietary demonstrations that turned GPT-3 into InstructGPT</td></tr>
+      </tbody>
+    </table>
+    <p>The lecture’s aside: none of those instruction corpora were built as an Indian public dataset. File it as a gap, not as a joke to forget.</p>
+
+    <h2>Compare / contrast</h2>
+    <table>
+      <thead>
+        <tr><th></th><th>Session 1</th><th>Session 2</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Unit of learning</td>
+          <td>A weight <span class="num">m</span> updated from L1 loss</td>
+          <td>A next-token distribution over a tokenizer vocab</td>
+        </tr>
+        <tr>
+          <td>Unit of text</td>
+          <td>“Words, we’ll talk about tokens later”</td>
+          <td>Subword tokens; char/word shown as failed designs</td>
+        </tr>
+        <tr>
+          <td>Architecture story</td>
+          <td>Name every box in the diagram</td>
+          <td>Those boxes are location, channels, and skips in disguise</td>
+        </tr>
+        <tr>
+          <td>Data</td>
+          <td>Slogan: labels not required</td>
+          <td>Mechanism: CLM on web-scale text, then SFT on instructions</td>
+        </tr>
+        <tr>
+          <td>Scale</td>
+          <td>AlexNet / “as much money as you can raise”</td>
+          <td>Predictable loss: Chinchilla, 20× tokens, small-then-large</td>
+        </tr>
+        <tr>
+          <td>What “good” looks like</td>
+          <td>Loss hits 0 on a toy line</td>
+          <td>The model follows instructions instead of rambling</td>
+        </tr>
+        <tr>
+          <td>Product</td>
+          <td>Useful plugin, you are the intelligence</td>
+          <td>Plugin whose intelligence is Gemini Flash Lite 3.0</td>
+        </tr>
+        <tr>
+          <td>Still not this course yet</td>
+          <td>RAG, tools, browsers as agents</td>
+          <td>Still not: RLHF details, LoRA training, agent loops (Session 3 starts agentic AI)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Seeds this session plants</h3>
+    <table>
+      <thead>
+        <tr><th>Later topic</th><th>Seed in Session 2</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Context length / agents</td><td>Every next token needs all previous tokens present</td></tr>
+        <tr><td>Cost / routing (your later gateway work)</td><td>Prefill vs decode; input tokens ≫ output tokens by design</td></tr>
+        <tr><td>Multilingual products</td><td>Tokenizer tax is a first-class product constraint</td></tr>
+        <tr><td>LoRA / continued SFT</td><td>Post-training is cheap relative to pretraining and it changes behaviour</td></tr>
+        <tr><td>Eval of “is this model useful”</td><td>Do not score a base CLM as if it were InstructGPT</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Assignment vs Session 1</h2>
+    <p>Brief: one more Chrome plugin, this time with <strong>Google Gemini Flash Lite 3.0</strong> integrated. Invent something worth using. Show it on YouTube and post the link on the LMS (250 pts). Sharing on LinkedIn / X / Medium is optional (+250).</p>
+    <table>
+      <thead>
+        <tr><th></th><th>Session 1 plugin</th><th>Session 2 plugin</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Intelligence</td><td>Your code and your data (tasks, links, sync)</td><td>Your code plus a hosted next-token model</td></tr>
+        <tr><td>New producer skill</td><td>Manifest V3, storage, maybe a backend</td><td>API key, prompt, tokenization cost in your pocket, showing a live demo</td></tr>
+        <tr><td>Failure mode</td><td>UI / sync bugs</td><td>Those, plus: boring completer-like prompts, blowing the context, treating Flash Lite as if it were SFT-proof</td></tr>
+      </tbody>
+    </table>
+    <div class="callout ok">
+      If you still have the Session 1 Task &amp; Link Manager, the Session 2 move is not “make another popup.” It is: put an LLM behind a job a human would otherwise type — summarise the current tab, turn a selection into a task, rewrite a link’s title, etc. The lecture says try experiments first, then lock the idea.
+    </div>
+
+    <h2>Check yourself</h2>
+    <ol class="check">
+      <li>Map location / channels / skip onto three boxes in the Transformer diagram without looking.</li>
+      <li>Why are subword tokens the compromise that beat characters and words?</li>
+      <li>During CLM training we use a causal mask. Do we use that same mask at inference? What is the difference between masking and inferencing?</li>
+      <li>A model reads 2M tokens and writes 16k. Which side is “free,” and why?</li>
+      <li>Write the Chinchilla shape <span class="num">L(N,D)=E+A/N^α+B/D^β</span> and the 20× token rule. What experiment does that license?</li>
+      <li>Give one prompt where a pretrained model is a terrible product and SFT fixes it.</li>
+    </ol>
+
+    <div class="footer-nav">
+      <a href="session-01.html">Previous · Session 1</a>
+      <a href="index.html">Hub</a>
+      <span class="muted">Next: paste Session 3</span>
+    </div>
+  </main>
+</body>
+</html>
